@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умный тренажер: Умножение и Деление</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Nunito для дружелюбного и четкого отображения цифр и текста -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Подключение Tone.js для мягких синтезированных звуков без внешних файлов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EC',
+                            200: '#EFE8D8',
+                        },
+                        mint: {
+                            50: '#F2FBF7',
+                            100: '#DCF4E8',
+                            200: '#B8E8D1',
+                            500: '#3BB282',
+                            600: '#2E936A',
+                        },
+                        peach: {
+                            50: '#FFF7F2',
+                            100: '#FFE8DB',
+                            200: '#FFD0B8',
+                            500: '#F27D52',
+                            600: '#D9643A',
+                        },
+                        lavender: {
+                            50: '#F7F5FF',
+                            100: '#EAE5FF',
+                            200: '#D5CCFF',
+                            500: '#7C65E3',
+                            600: '#644DC9',
+                        },
+                        slate: {
+                            750: '#293548',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(124, 101, 227, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.03)',
+                        'btn': '0 4px 0px rgba(0, 0, 0, 0.08)',
+                        'btn-mint': '0 4px 0px #2E936A',
+                        'btn-lavender': '0 4px 0px #644DC9',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FDFBF7;
+            background-image: 
+                radial-gradient(at 10% 10%, rgba(220, 244, 232, 0.6) 0px, transparent 50%),
+                radial-gradient(at 90% 15%, rgba(234, 229, 255, 0.6) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, rgba(255, 232, 219, 0.5) 0px, transparent 50%);
+            background-attachment: fixed;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Плавные анимации обратной связи */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            70% { transform: scale(1.03); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(59, 178, 130, 0.4); }
+            70% { box-shadow: 0 0 0 14px rgba(59, 178, 130, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 178, 130, 0); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-shake {
+            animation: gentleShake 0.4s ease-in-out;
+        }
+
+        .animate-success-ring {
+            animation: pulseGlow 0.8s ease-out;
+        }
+
+        /* Эффект нажатия кнопок */
+        .key-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Скрытие стрелочек у input[type=number] */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-700 flex flex-col justify-between selection:bg-lavender-200">
+
+    <!-- Верхняя панель навигации -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-lavender-500 to-mint-500 flex items-center justify-center text-white shadow-soft">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight leading-none">Математик</h1>
+                <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">Умножение и деление</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Кнопка Таблицы Пифагора -->
+            <button id="btn-open-table" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white/90 hover:bg-lavender-50 text-lavender-600 font-bold text-sm border border-lavender-200 shadow-sm transition-all active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Подсказка</span>
+            </button>
+
+            <!-- Кнопка звука -->
+            <button id="btn-toggle-sound" aria-label="Переключить звук" class="p-2.5 rounded-2xl bg-white/90 hover:bg-mint-50 text-slate-600 border border-cream-200 shadow-sm transition-all active:scale-95" title="Звуковые эффекты">
+                <!-- Иконка включенного звука -->
+                <svg id="icon-sound-on" class="w-5 h-5 text-mint-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <!-- Иконка выключенного звука -->
+                <svg id="icon-sound-off" class="w-5 h-5 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Основной контейнер -->
+    <main class="w-full max-w-4xl mx-auto px-4 py-2 flex-1 flex flex-col gap-4">
+
+        <!-- Блок 1: Настройки режима тренировки -->
+        <section class="bg-white/85 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-soft border border-white">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                
+                <!-- Выбор операции -->
+                <div class="flex-1">
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">1. Что тренируем?</label>
+                    <div class="grid grid-cols-3 gap-2 bg-cream-100 p-1.5 rounded-2xl" role="group" aria-label="Выбор операции">
+                        <button type="button" data-op="mul" class="op-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 bg-white text-lavender-600 shadow-sm">
+                            <span class="text-base">×</span> Умножение
+                        </button>
+                        <button type="button" data-op="div" class="op-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800">
+                            <span class="text-base">÷</span> Деление
+                        </button>
+                        <button type="button" data-op="mix" class="op-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800">
+                            <span class="text-base">×÷</span> Вперемешку
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Выбор конкретного числа или всей таблицы -->
+                <div class="flex-[1.3]">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">2. На какое число?</label>
+                        <span id="mode-summary-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-mint-100 text-mint-600">
+                            Умножение: вся таблица
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="number-selector">
+                        <button type="button" data-num="all" class="num-btn px-3 py-1.5 rounded-xl font-extrabold text-sm transition-all bg-mint-500 text-white shadow-sm">
+                            Все (2–9)
+                        </button>
+                        <button type="button" data-num="2" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">2</button>
+                        <button type="button" data-num="3" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">3</button>
+                        <button type="button" data-num="4" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">4</button>
+                        <button type="button" data-num="5" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">5</button>
+                        <button type="button" data-num="6" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">6</button>
+                        <button type="button" data-num="7" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">7</button>
+                        <button type="button" data-num="8" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">8</button>
+                        <button type="button" data-num="9" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">9</button>
+                        <button type="button" data-num="10" class="num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100">10</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Блок 2: Статистика и прогресс-бар уровня -->
+        <section class="bg-white/85 backdrop-blur-md rounded-3xl px-4 py-3 shadow-soft border border-white flex flex-col gap-2.5">
+            <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="bg-mint-50/80 rounded-2xl py-2 px-1 border border-mint-100">
+                    <div class="text-xs font-bold text-mint-600">Верно</div>
+                    <div id="stat-correct" class="text-lg sm:text-xl font-black text-mint-600">0</div>
+                </div>
+                <div class="bg-peach-50/80 rounded-2xl py-2 px-1 border border-peach-100">
+                    <div class="text-xs font-bold text-peach-600">Ошибки</div>
+                    <div id="stat-wrong" class="text-lg sm:text-xl font-black text-peach-600">0</div>
+                </div>
+                <div class="bg-lavender-50/80 rounded-2xl py-2 px-1 border border-lavender-100">
+                    <div class="text-xs font-bold text-lavender-600">Серия 🔥</div>
+                    <div id="stat-streak" class="text-lg sm:text-xl font-black text-lavender-600">0</div>
+                </div>
+                <div class="bg-cream-100/80 rounded-2xl py-2 px-1 border border-cream-200">
+                    <div class="text-xs font-bold text-slate-500">Точность</div>
+                    <div id="stat-accuracy" class="text-lg sm:text-xl font-black text-slate-700">100%</div>
+                </div>
+            </div>
+
+            <!-- Шкала прогресса до следующей звездочки -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1 text-amber-500 font-extrabold text-sm whitespace-nowrap" title="Заработанные звезды (по 1 за каждые 10 правильных ответов)">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <span id="star-count">0</span>
+                </div>
+                <div class="flex-1 h-3 bg-cream-100 rounded-full overflow-hidden p-0.5 border border-cream-200">
+                    <div id="level-progress-bar" class="h-full bg-gradient-to-r from-mint-500 to-lavender-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="level-progress-text" class="text-xs font-bold text-slate-400 whitespace-nowrap">0 / 10 до звезды</span>
+            </div>
+        </section>
+
+        <!-- Блок 3: Основная игровая карточка и клавиатура -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch flex-1">
+            
+            <!-- Карточка с примером -->
+            <section id="problem-card" class="md:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-soft border-2 border-white flex flex-col items-center justify-center relative transition-colors duration-300 min-h-[250px]">
+                
+                <!-- Бейдж повторения сложного примера -->
+                <div id="review-badge" class="hidden absolute top-4 left-4 px-3 py-1 rounded-full bg-peach-100 text-peach-600 text-xs font-extrabold flex items-center gap-1">
+                    <span>🔄 Закрепление</span>
+                </div>
+
+                <!-- Кнопка сброса статистики -->
+                <button id="btn-reset-stats" class="absolute top-4 right-4 text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors px-2 py-1 rounded-lg hover:bg-cream-100" title="Сбросить счетчик">
+                    Сброс
+                </button>
+
+                <!-- Сам математический пример -->
+                <div id="problem-display" class="flex items-center justify-center gap-3 sm:gap-4 my-4 select-none animate-pop">
+                    <span id="num-a" class="text-5xl sm:text-6xl font-black text-slate-800">7</span>
+                    <span id="operator" class="text-4xl sm:text-5xl font-black text-lavender-500">×</span>
+                    <span id="num-b" class="text-5xl sm:text-6xl font-black text-slate-800">8</span>
+                    <span class="text-4xl sm:text-5xl font-black text-slate-400">=</span>
+                    
+                    <!-- Поле вывода/ввода ответа -->
+                    <div id="answer-box" class="min-w-[96px] sm:min-w-[116px] h-16 sm:h-20 px-4 rounded-2xl bg-lavender-50 border-2 border-lavender-200 flex items-center justify-center text-4xl sm:text-5xl font-black text-lavender-600 transition-all">
+                        <span id="answer-text" class="tracking-wider">?</span>
+                    </div>
+                </div>
+
+                <!-- Скрытый input для удобного ввода с физической клавиатуры -->
+                <input type="text" id="hidden-keyboard-input" inputmode="none" autocomplete="off" class="sr-only" aria-label="Введите ответ">
+
+                <!-- Зона обратной связи (сообщение при успехе или ошибке) -->
+                <div id="feedback-area" class="min-h-[56px] flex flex-col items-center justify-center text-center mt-2">
+                    <p id="feedback-message" class="text-base sm:text-lg font-extrabold text-slate-400">
+                        Введи ответ и нажми «Проверить»
+                    </p>
+                    <button id="btn-next-after-error" class="hidden mt-2 px-5 py-2 rounded-xl bg-peach-500 hover:bg-peach-600 text-white font-bold text-sm shadow-sm transition-all active:scale-95">
+                        Понятно, следующий пример →
+                    </button>
+                </div>
+            </section>
+
+            <!-- Экранная цифровая клавиатура (удобна на телефонах, планшетах и мышкой) -->
+            <section class="md:col-span-5 bg-white/85 backdrop-blur-md rounded-3xl p-4 shadow-soft border border-white flex flex-col justify-center">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button type="button" data-key="1" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">1</button>
+                    <button type="button" data-key="2" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">2</button>
+                    <button type="button" data-key="3" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">3</button>
+                    
+                    <button type="button" data-key="4" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">4</button>
+                    <button type="button" data-key="5" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">5</button>
+                    <button type="button" data-key="6" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">6</button>
+                    
+                    <button type="button" data-key="7" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">7</button>
+                    <button type="button" data-key="8" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">8</button>
+                    <button type="button" data-key="9" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">9</button>
+                    
+                    <!-- Стереть -->
+                    <button type="button" id="btn-backspace" aria-label="Стереть" class="key-btn h-14 sm:h-16 rounded-2xl bg-peach-50 hover:bg-peach-100 border border-peach-200 text-peach-600 flex items-center justify-center shadow-btn transition-colors">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+                        </svg>
+                    </button>
+                    
+                    <button type="button" data-key="0" class="key-btn h-14 sm:h-16 rounded-2xl bg-cream-50 hover:bg-lavender-50 border border-cream-200 text-2xl font-black text-slate-700 shadow-btn transition-colors">0</button>
+                    
+                    <!-- Кнопка Проверить (Enter) -->
+                    <button type="button" id="btn-submit" class="key-btn h-14 sm:h-16 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-black text-base sm:text-lg shadow-btn-mint flex items-center justify-center transition-colors">
+                        Готово
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Модальное окно: Таблица Пифагора (Подсказка) -->
+    <div id="modal-pythagoras" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-cream-200 animate-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-cream-200">
+                <div>
+                    <h2 class="text-xl font-black text-slate-800">Таблица Пифагора</h2>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">Нажми на любую клетку, чтобы подсветить строку и столбец</p>
+                </div>
+                <button id="btn-close-table" class="p-2 rounded-xl bg-cream-100 hover:bg-peach-100 text-slate-600 hover:text-peach-600 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="overflow-auto my-4 rounded-2xl border border-cream-200">
+                <table id="pythagoras-grid" class="w-full text-center border-collapse select-none text-sm sm:text-base">
+                    <!-- Заполняется через JavaScript -->
+                </table>
+            </div>
+
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                <span id="table-highlight-info" class="text-lavender-600">Выбери ячейку в таблице</span>
+                <button id="btn-close-table-bottom" class="px-4 py-2 rounded-xl bg-lavender-500 hover:bg-lavender-600 text-white font-bold transition-colors">
+                    Вернуться к тренировке
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Логика приложения -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. СОСТОЯНИЕ ПРИЛОЖЕНИЯ ---
+            const state = {
+                operation: 'mul',       // 'mul' | 'div' | 'mix'
+                selectedNumber: 'all',  // 'all' или число 2..10
+                currentProblem: null,   // { a, b, op, answer, isReview }
+                lastProblemKey: '',     // Чтобы не выдавать 2 одинаковых примера подряд
+                userInput: '',
+                isLocked: false,        // Блокировка ввода во время показа результата
+                soundEnabled: true,
+                stats: {
+                    correct: 0,
+                    wrong: 0,
+                    streak: 0,
+                    stars: 0
+                },
+                mistakeQueue: []        // Очередь примеров с ошибками для повторного закрепления
+            };
+
+            // --- 2. ЭЛЕМЕНТЫ DOM ---
+            const els = {
+                opButtons: document.querySelectorAll('.op-btn'),
+                numButtons: document.querySelectorAll('.num-btn'),
+                modeBadge: document.getElementById('mode-summary-badge'),
+                numA: document.getElementById('num-a'),
+                operator: document.getElementById('operator'),
+                numB: document.getElementById('num-b'),
+                answerBox: document.getElementById('answer-box'),
+                answerText: document.getElementById('answer-text'),
+                problemCard: document.getElementById('problem-card'),
+                problemDisplay: document.getElementById('problem-display'),
+                feedbackMessage: document.getElementById('feedback-message'),
+                btnNextAfterError: document.getElementById('btn-next-after-error'),
+                reviewBadge: document.getElementById('review-badge'),
+                statCorrect: document.getElementById('stat-correct'),
+                statWrong: document.getElementById('stat-wrong'),
+                statStreak: document.getElementById('stat-streak'),
+                statAccuracy: document.getElementById('stat-accuracy'),
+                starCount: document.getElementById('star-count'),
+                progressBar: document.getElementById('level-progress-bar'),
+                progressText: document.getElementById('level-progress-text'),
+                keyButtons: document.querySelectorAll('[data-key]'),
+                btnBackspace: document.getElementById('btn-backspace'),
+                btnSubmit: document.getElementById('btn-submit'),
+                btnToggleSound: document.getElementById('btn-toggle-sound'),
+                iconSoundOn: document.getElementById('icon-sound-on'),
+                iconSoundOff: document.getElementById('icon-sound-off'),
+                btnResetStats: document.getElementById('btn-reset-stats'),
+                // Модальное окно таблицы
+                modalPythagoras: document.getElementById('modal-pythagoras'),
+                btnOpenTable: document.getElementById('btn-open-table'),
+                btnCloseTable: document.getElementById('btn-close-table'),
+                btnCloseTableBottom: document.getElementById('btn-close-table-bottom'),
+                pythagorasGrid: document.getElementById('pythagoras-grid'),
+                tableHighlightInfo: document.getElementById('table-highlight-info')
+            };
+
+            // --- 3. ЗВУКОВОЙ СИНТЕЗАТОР (Tone.js) ---
+            let synth = null;
+            function playSound(type) {
+                if (!state.soundEnabled) return;
+                try {
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: "sine" },
+                            envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
+                        }).toDestination();
+                        synth.volume.value = -8;
+                    }
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    const now = Tone.now();
+                    if (type === 'tap') {
+                        synth.triggerAttackRelease("C5", "32n", now);
+                    } else if (type === 'correct') {
+                        synth.triggerAttackRelease("E5", "16n", now);
+                        synth.triggerAttackRelease("G5", "16n", now + 0.08);
+                        synth.triggerAttackRelease("C6", "8n", now + 0.16);
+                    } else if (type === 'star') {
+                        synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                        synth.triggerAttackRelease(["D5", "F#5", "A5"], "16n", now + 0.12);
+                        synth.triggerAttackRelease(["E5", "G#5", "B5", "E6"], "4n", now + 0.24);
+                    } else if (type === 'wrong') {
+                        synth.triggerAttackRelease("E4", "16n", now);
+                        synth.triggerAttackRelease("C4", "8n", now + 0.12);
+                    }
+                } catch (e) {
+                    // Игнорируем ошибки аудио, если браузер заблокировал автовоспроизведение
+                }
+            }
+
+            // --- 4. ГЕНЕРАЦИЯ ПРИМЕРОВ ---
+            function getRandomInt(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            function generateProblem() {
+                state.isLocked = false;
+                state.userInput = '';
+                updateAnswerDisplay();
+                resetCardStyles();
+
+                // С вероятностью 35% берем пример из очереди ошибок, если она не пуста
+                if (state.mistakeQueue.length > 0 && Math.random() < 0.35) {
+                    const reviewItem = state.mistakeQueue.shift();
+                    state.currentProblem = { ...reviewItem, isReview: true };
+                    renderProblem();
+                    return;
+                }
+
+                let op = state.operation;
+                if (op === 'mix') {
+                    op = Math.random() < 0.5 ? 'mul' : 'div';
+                }
+
+                let a, b, answer, key;
+                let attempts = 0;
+
+                do {
+                    attempts++;
+                    if (state.selectedNumber === 'all') {
+                        // Вся таблица (от 2 до 9)
+                        const factor1 = getRandomInt(2, 9);
+                        const factor2 = getRandomInt(2, 9);
+                        if (op === 'mul') {
+                            a = factor1;
+                            b = factor2;
+                            answer = a * b;
+                        } else {
+                            a = factor1 * factor2;
+                            b = factor1;
+                            answer = factor2;
+                        }
+                    } else {
+                        // Конкретное выбранное число (например, на 7)
+                        const target = parseInt(state.selectedNumber, 10);
+                        const other = getRandomInt(2, 10);
+                        if (op === 'mul') {
+                            // Чередуем порядок множителей для лучшего запоминания (7 × 4 или 4 × 7)
+                            if (Math.random() < 0.5) {
+                                a = target;
+                                b = other;
+                            } else {
+                                a = other;
+                                b = target;
+                            }
+                            answer = a * b;
+                        } else {
+                            // Деление на выбранное число: (target * other) ÷ target = other
+                            a = target * other;
+                            b = target;
+                            answer = other;
+                        }
+                    }
+                    key = `${a}_${op}_${b}`;
+                } while (key === state.lastProblemKey && attempts < 10);
+
+                state.lastProblemKey = key;
+                state.currentProblem = { a, b, op, answer, isReview: false };
+                renderProblem();
+            }
+
+            function renderProblem() {
+                const { a, b, op, isReview } = state.currentProblem;
+                els.numA.textContent = a;
+                els.operator.textContent = op === 'mul' ? '×' : '÷';
+                els.numB.textContent = b;
+
+                // Показываем бейдж "Закрепление", если пример из списка ошибок
+                if (isReview) {
+                    els.reviewBadge.classList.remove('hidden');
+                } else {
+                    els.reviewBadge.classList.add('hidden');
+                }
+
+                // Перезапуск анимации появления
+                els.problemDisplay.classList.remove('animate-pop');
+                void els.problemDisplay.offsetWidth; // trigger reflow
+                els.problemDisplay.classList.add('animate-pop');
+            }
+
+            function resetCardStyles() {
+                els.problemCard.className = "md:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-soft border-2 border-white flex flex-col items-center justify-center relative transition-colors duration-300 min-h-[250px]";
+                els.answerBox.className = "min-w-[96px] sm:min-w-[116px] h-16 sm:h-20 px-4 rounded-2xl bg-lavender-50 border-2 border-lavender-200 flex items-center justify-center text-4xl sm:text-5xl font-black text-lavender-600 transition-all";
+                els.feedbackMessage.className = "text-base sm:text-lg font-extrabold text-slate-400";
+                els.feedbackMessage.textContent = "Введи ответ и нажми «Готово»";
+                els.btnNextAfterError.classList.add('hidden');
+            }
+
+            // --- 5. ВВОД И ПРОВЕРКА ОТВЕТА ---
+            function handleDigitInput(digit) {
+                if (state.isLocked) return;
+                if (state.userInput.length >= 3) return; // Максимум 3 цифры (10 × 10 = 100)
+                
+                // Не позволяем вводить ведущий ноль, если длина уже > 0
+                if (state.userInput === '0') {
+                    state.userInput = digit;
+                } else {
+                    state.userInput += digit;
+                }
+                playSound('tap');
+                updateAnswerDisplay();
+            }
+
+            function handleBackspace() {
+                if (state.isLocked) return;
+                if (state.userInput.length > 0) {
+                    state.userInput = state.userInput.slice(0, -1);
+                    playSound('tap');
+                    updateAnswerDisplay();
+                }
+            }
+
+            function updateAnswerDisplay() {
+                if (state.userInput === '') {
+                    els.answerText.textContent = '?';
+                    els.answerText.classList.add('opacity-50');
+                } else {
+                    els.answerText.textContent = state.userInput;
+                    els.answerText.classList.remove('opacity-50');
+                }
+            }
+
+            const praisePhrases = [
+                "Отлично! Так держать! ✨",
+                "Верно! Супер! 🌟",
+                "Молодец! В точку! 🎯",
+                "Прекрасно! Правильный ответ! 🎉",
+                "Блестяще! Ты отлично считаешь! 🚀"
+            ];
+
+            function checkAnswer() {
+                if (state.isLocked) {
+                    // Если висит экран ошибки, нажатие Enter переводит к следующему примеру
+                    if (!els.btnNextAfterError.classList.contains('hidden')) {
+                        generateProblem();
+                    }
+                    return;
+                }
+
+                if (state.userInput === '') {
+                    // Мягко покачиваем поле ввода, если пользователь нажал "Готово" с пустым ответом
+                    els.answerBox.classList.remove('animate-shake');
+                    void els.answerBox.offsetWidth;
+                    els.answerBox.classList.add('animate-shake');
+                    return;
+                }
+
+                state.isLocked = true;
+                const userVal = parseInt(state.userInput, 10);
+                const { a, b, op, answer } = state.currentProblem;
+
+                if (userVal === answer) {
+                    // ПРАВИЛЬНЫЙ ОТВЕТ
+                    state.stats.correct++;
+                    state.stats.streak++;
+
+                    const earnedStar = (state.stats.correct % 10 === 0);
+                    if (earnedStar) {
+                        state.stats.stars++;
+                        playSound('star');
+                    } else {
+                        playSound('correct');
+                    }
+
+                    // Визуальное оформление успеха
+                    els.problemCard.classList.remove('bg-white', 'border-white');
+                    els.problemCard.classList.add('bg-mint-50', 'border-mint-200', 'animate-success-ring');
+                    
+                    els.answerBox.className = "min-w-[96px] sm:min-w-[116px] h-16 sm:h-20 px-4 rounded-2xl bg-mint-500 border-2 border-mint-600 flex items-center justify-center text-4xl sm:text-5xl font-black text-white transition-all scale-105";
+                    
+                    const randomPraise = earnedStar 
+                        ? "Ура! Новая звёздочка за 10 правильных ответов! ⭐" 
+                        : praisePhrases[Math.floor(Math.random() * praisePhrases.length)];
+                    
+                    els.feedbackMessage.className = "text-base sm:text-lg font-black text-mint-600 animate-pop";
+                    els.feedbackMessage.textContent = randomPraise;
+
+                    updateStatsUI();
+
+                    // Автопереход к следующему примеру через 950 мс
+                    setTimeout(() => {
+                        generateProblem();
+                    }, earnedStar ? 1500 : 900);
+
+                } else {
+                    // ОШИБКА
+                    state.stats.wrong++;
+                    state.stats.streak = 0;
+                    playSound('wrong');
+
+                    // Добавляем пример в очередь повторения, чтобы ребенок закрепил его позже
+                    const alreadyQueued = state.mistakeQueue.some(item => item.a === a && item.b === b && item.op === op);
+                    if (!alreadyQueued) {
+                        state.mistakeQueue.push({ a, b, op, answer });
+                    }
+
+                    // Визуальное оформление ошибки (мягкий персиковый оттенок)
+                    els.problemCard.classList.remove('bg-white', 'border-white');
+                    els.problemCard.classList.add('bg-peach-50', 'border-peach-200');
+
+                    els.answerBox.className = "min-w-[96px] sm:min-w-[116px] h-16 sm:h-20 px-4 rounded-2xl bg-peach-100 border-2 border-peach-500 flex items-center justify-center text-4xl sm:text-5xl font-black text-peach-600 line-through animate-shake";
+
+                    const sign = op === 'mul' ? '×' : '÷';
+                    els.feedbackMessage.className = "text-base sm:text-lg font-extrabold text-peach-600";
+                    els.feedbackMessage.innerHTML = `Не совсем так. Правильно: <span class="underline decoration-2 font-black">${a} ${sign} ${b} = ${answer}</span>`;
+
+                    els.btnNextAfterError.classList.remove('hidden');
+                    updateStatsUI();
+                }
+            }
+
+            // --- 6. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА СТАТИСТИКИ И РЕЖИМОВ ---
+            function updateStatsUI() {
+                const { correct, wrong, streak, stars } = state.stats;
+                els.statCorrect.textContent = correct;
+                els.statWrong.textContent = wrong;
+                els.statStreak.textContent = streak;
+
+                const total = correct + wrong;
+                const accuracy = total === 0 ? 100 : Math.round((correct / total) * 100);
+                els.statAccuracy.textContent = `${accuracy}%`;
+
+                els.starCount.textContent = stars;
+                const progressInLevel = correct % 10;
+                els.progressBar.style.width = `${progressInLevel * 10}%`;
+                els.progressText.textContent = `${progressInLevel} / 10 до звезды`;
+            }
+
+            function updateModeUI() {
+                // Кнопки операций
+                els.opButtons.forEach(btn => {
+                    if (btn.dataset.op === state.operation) {
+                        btn.className = "op-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 bg-white text-lavender-600 shadow-sm";
+                    } else {
+                        btn.className = "op-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800";
+                    }
+                });
+
+                // Кнопки выбора чисел
+                els.numButtons.forEach(btn => {
+                    const isSelected = btn.dataset.num === String(state.selectedNumber);
+                    if (btn.dataset.num === 'all') {
+                        btn.className = isSelected
+                            ? "num-btn px-3 py-1.5 rounded-xl font-extrabold text-sm transition-all bg-mint-500 text-white shadow-sm"
+                            : "num-btn px-3 py-1.5 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100";
+                    } else {
+                        btn.className = isSelected
+                            ? "num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-mint-500 text-white shadow-sm scale-105"
+                            : "num-btn w-9 h-9 rounded-xl font-extrabold text-sm transition-all bg-cream-100 text-slate-600 hover:bg-lavender-100";
+                    }
+                });
+
+                // Текстовый бейдж текущего режима
+                const opNames = {
+                    mul: 'Умножение',
+                    div: 'Деление',
+                    mix: 'Умножение и деление'
+                };
+                const numText = state.selectedNumber === 'all' 
+                    ? 'вся таблица' 
+                    : `на ${state.selectedNumber}`;
+                
+                els.modeBadge.textContent = `${opNames[state.operation]}: ${numText}`;
+            }
+
+            // --- 7. ТАБЛИЦА ПИФАГОРА (МОДАЛЬНОЕ ОКНО) ---
+            function buildPythagorasTable() {
+                let html = '';
+                for (let row = 1; row <= 10; row++) {
+                    html += '<tr>';
+                    for (let col = 1; col <= 10; col++) {
+                        const val = row * col;
+                        const isHeader = row === 1 || col === 1;
+                        const cellClasses = isHeader
+                            ? 'bg-lavender-100 font-black text-lavender-600 p-2 sm:p-2.5 border border-cream-200'
+                            : 'bg-white hover:bg-mint-100 cursor-pointer font-bold text-slate-700 p-2 sm:p-2.5 border border-cream-200 transition-colors';
+                        
+                        html += `<td data-row="${row}" data-col="${col}" data-val="${val}" class="${cellClasses}">${val}</td>`;
+                    }
+                    html += '</tr>';
+                }
+                els.pythagorasGrid.innerHTML = html;
+
+                // Интерактивная подсветка строки и столбца при клике на ячейку
+                els.pythagorasGrid.addEventListener('click', (e) => {
+                    const td = e.target.closest('td');
+                    if (!td) return;
+                    const r = parseInt(td.dataset.row, 10);
+                    const c = parseInt(td.dataset.col, 10);
+                    const v = parseInt(td.dataset.val, 10);
+
+                    const allCells = els.pythagorasGrid.querySelectorAll('td');
+                    allCells.forEach(cell => {
+                        const cr = parseInt(cell.dataset.row, 10);
+                        const cc = parseInt(cell.dataset.col, 10);
+                        cell.classList.remove('!bg-mint-500', '!text-white', '!bg-mint-100');
+                        
+                        if (cr === r && cc === c) {
+                            cell.classList.add('!bg-mint-500', '!text-white');
+                        } else if ((cr === r && cc <= c) || (cc === c && cr <= r)) {
+                            cell.classList.add('!bg-mint-100');
+                        }
+                    });
+
+                    els.tableHighlightInfo.textContent = `${r} × ${c} = ${v}   |   ${v} ÷ ${r} = ${c}`;
+                });
+            }
+
+            // --- 8. ОБРАБОТЧИКИ СОБЫТИЙ ---
+            // Выбор операции
+            els.opButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.operation = btn.dataset.op;
+                    state.mistakeQueue = []; // Очищаем очередь старого режима
+                    playSound('tap');
+                    updateModeUI();
+                    generateProblem();
+                });
+            });
+
+            // Выбор числа
+            els.numButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedNumber = btn.dataset.num;
+                    state.mistakeQueue = [];
+                    playSound('tap');
+                    updateModeUI();
+                    generateProblem();
+                });
+            });
+
+            // Экранная клавиатура
+            els.keyButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    handleDigitInput(btn.dataset.key);
+                });
+            });
+
+            els.btnBackspace.addEventListener('click', handleBackspace);
+            els.btnSubmit.addEventListener('click', checkAnswer);
+            els.btnNextAfterError.addEventListener('click', () => {
+                playSound('tap');
+                generateProblem();
+            });
+
+            // Физическая клавиатура компьютера
+            document.addEventListener('keydown', (e) => {
+                // Игнорируем ввод, если открыта таблица Пифагора
+                if (!els.modalPythagoras.classList.contains('hidden')) {
+                    if (e.key === 'Escape') {
+                        els.modalPythagoras.classList.add('hidden');
+                        els.modalPythagoras.classList.remove('flex');
+                    }
+                    return;
+                }
+
+                if (e.key >= '0' && e.key <= '9') {
+                    e.preventDefault();
+                    handleDigitInput(e.key);
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    handleBackspace();
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            });
+
+            // Переключение звука
+            els.btnToggleSound.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                if (state.soundEnabled) {
+                    els.iconSoundOn.classList.remove('hidden');
+                    els.iconSoundOff.classList.add('hidden');
+                    playSound('tap');
+                } else {
+                    els.iconSoundOn.classList.add('hidden');
+                    els.iconSoundOff.classList.remove('hidden');
+                }
+            });
+
+            // Сброс статистики
+            els.btnResetStats.addEventListener('click', () => {
+                state.stats = { correct: 0, wrong: 0, streak: 0, stars: 0 };
+                state.mistakeQueue = [];
+                playSound('tap');
+                updateStatsUI();
+                generateProblem();
+            });
+
+            // Открытие/закрытие Таблицы Пифагора
+            function openTableModal() {
+                playSound('tap');
+                els.modalPythagoras.classList.remove('hidden');
+                els.modalPythagoras.classList.add('flex');
+            }
+
+            function closeTableModal() {
+                playSound('tap');
+                els.modalPythagoras.classList.add('hidden');
+                els.modalPythagoras.classList.remove('flex');
+            }
+
+            els.btnOpenTable.addEventListener('click', openTableModal);
+            els.btnCloseTable.addEventListener('click', closeTableModal);
+            els.btnCloseTableBottom.addEventListener('click', closeTableModal);
+            els.modalPythagoras.addEventListener('click', (e) => {
+                if (e.target === els.modalPythagoras) closeTableModal();
+            });
+
+            // --- 9. ИНИЦИАЛИЗАЦИЯ ---
+            buildPythagorasTable();
+            updateModeUI();
+            updateStatsUI();
+            generateProblem();
+        });
+    </script>
+</body>
+</html>
